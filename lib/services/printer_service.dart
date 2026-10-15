@@ -1303,7 +1303,10 @@ class PrinterService {
       }
     }
 
-    bytes += generator.text(sale.company.value?.name ?? "Vimbika Pro", styles: PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
+    final String companyName = sale.company.value?.name ?? "Vimbika Pro";
+    for (String line in _wrapText(companyName, maxCharsPerLine: 20)) {
+      bytes += generator.text(line, styles: PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
+    }
     if (sale.branch.value != null && sale.branch.value!.name != null && sale.branch.value!.name!.isNotEmpty) {
       bytes += generator.text(sale.branch.value!.name!, styles: PosStyles(align: PosAlign.center));
     }
@@ -1706,6 +1709,44 @@ class PrinterService {
     int spaces = width - left.length - right.length;
     if (spaces < 1) return '$left $right';
     return '$left${' ' * spaces}$right';
+  }
+
+  List<String> _wrapText(String text, {int maxCharsPerLine = 20}) {
+    if (text.trim().isEmpty) return [text];
+    List<String> lines = [];
+    List<String> words = text.trim().split(RegExp(r'\s+'));
+    String currentLine = '';
+
+    for (String word in words) {
+      if (word.length > maxCharsPerLine) {
+        if (currentLine.isNotEmpty) {
+          lines.add(currentLine);
+          currentLine = '';
+        }
+        for (int i = 0; i < word.length; i += maxCharsPerLine) {
+          int end = (i + maxCharsPerLine < word.length) ? i + maxCharsPerLine : word.length;
+          String chunk = word.substring(i, end);
+          if (end == word.length) {
+            currentLine = chunk;
+          } else {
+            lines.add(chunk);
+          }
+        }
+      } else if (currentLine.isEmpty) {
+        currentLine = word;
+      } else if (currentLine.length + 1 + word.length <= maxCharsPerLine) {
+        currentLine += ' $word';
+      } else {
+        lines.add(currentLine);
+        currentLine = word;
+      }
+    }
+
+    if (currentLine.isNotEmpty) {
+      lines.add(currentLine);
+    }
+
+    return lines;
   }
 
   String _getReceiptAddress(Sale sale) {

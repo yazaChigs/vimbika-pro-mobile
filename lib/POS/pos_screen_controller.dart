@@ -33,6 +33,7 @@ import 'package:vimbika_pro/services/category_service.dart';
 import 'package:vimbika_pro/services/excel_export_service.dart';
 import 'package:vimbika_pro/services/isar_service.dart';
 import 'package:vimbika_pro/services/secondary_display_service.dart';
+import 'package:vimbika_pro/utils/search_utils.dart';
 
 /// Represents a pending update to a customer's balance, to be applied at sale completion.
 class PendingCustomerBalanceUpdate {
@@ -234,6 +235,12 @@ class POSScreenController extends ChangeNotifier {
   List<BranchStock> get allBranchStocks => _allBranchStocks;
   List<BranchStock> get filteredBranchStocks => _filteredBranchStocks;
   List<SaleItem> get cart => _cart;
+
+  double getCartQuantity(String? productId) {
+    if (productId == null) return 0.0;
+    final item = _cart.firstWhereOrNull((item) => item.inventoryItem.value?.id == productId);
+    return item?.quantity ?? 0.0;
+  }
   List<Currency> get currencies => _currencies;
   List<PaymentType> get paymentTypes => _paymentTypes;
   set paymentTypes(List<PaymentType> value) {
@@ -339,6 +346,8 @@ class POSScreenController extends ChangeNotifier {
     if (customer != null) {
       customer.loadAll();
     }
+    _adjustPayments();
+    _saveDraftState();
     notifyListeners();
   }
 
@@ -563,6 +572,53 @@ class POSScreenController extends ChangeNotifier {
         );
       }
 
+      // Restore draft cart if any
+      if (_cart.isEmpty) {
+        final List<String>? draftCartJson = prefs.getStringList(AppConstants.keyDraftCart);
+        if (draftCartJson != null && draftCartJson.isNotEmpty) {
+          for (var jsonStr in draftCartJson) {
+            try {
+              final SaleItem item = SaleItem.fromJson(jsonDecode(jsonStr));
+              final stockItem = _allBranchStocks.firstWhereOrNull(
+                (bs) => bs.item.value?.id == item.inventoryItem.value?.id,
+              );
+              if (stockItem != null && stockItem.item.value != null) {
+                item.inventoryItem.value = stockItem.item.value;
+                await item.inventoryItem.value!.loadAll();
+              }
+              _cart.add(item);
+            } catch (err) {
+              debugPrint("Error restoring draft cart item: $err");
+            }
+          }
+
+          for (var item in _cart) {
+            if (item.inventoryItem.value?.id != null) {
+              _quantityControllers[item.inventoryItem.value!.id!] =
+                  TextEditingController(text: item.quantity.toStringAsFixed(2));
+            }
+          }
+        }
+      }
+
+      // Restore draft customer if any
+      if (_selectedCustomer == null) {
+        final String? draftCustomerJson = prefs.getString(AppConstants.keyDraftCustomer);
+        if (draftCustomerJson != null && draftCustomerJson.isNotEmpty) {
+          try {
+            final Customer savedCustomer = Customer.fromJson(jsonDecode(draftCustomerJson));
+            _selectedCustomer = _customers.firstWhereOrNull((c) =>
+              (savedCustomer.id != null && c.id == savedCustomer.id) ||
+              (c.name.toLowerCase() == savedCustomer.name.toLowerCase())
+            ) ?? savedCustomer;
+            await _selectedCustomer?.loadAll();
+          } catch (err) {
+            debugPrint("Error restoring draft customer: $err");
+          }
+        }
+      }
+
+      _adjustPayments();
       _applyFilters();
     } catch (e) {
       debugPrint("Error in _loadData: $e");
@@ -674,8 +730,11 @@ class POSScreenController extends ChangeNotifier {
           matchesSearch = s.item.value?.itemCode == _searchQuery;
         }
       } else {
-        matchesSearch = (s.item.value?.name.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false) ||
-            (s.item.value?.itemCode?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+        matchesSearch = SearchUtils.matchesSearch(
+          name: s.item.value?.name,
+          itemCode: s.item.value?.itemCode,
+          query: _searchQuery,
+        );
       }
 
       return matchesBranch && matchesCategory && matchesSearch;
@@ -886,6 +945,7 @@ class POSScreenController extends ChangeNotifier {
     }
     _amountTenderedController.clear(); // Clear tendered amount controller
     _updateSecondaryDisplay();
+    _saveDraftState();
     notifyListeners();
   }
 
@@ -904,6 +964,7 @@ class POSScreenController extends ChangeNotifier {
     _adjustPayments();
     _amountTenderedController.clear(); // Clear tendered amount controller
     _updateSecondaryDisplay();
+    _saveDraftState();
     notifyListeners();
   }
 
@@ -973,6 +1034,7 @@ class POSScreenController extends ChangeNotifier {
     _adjustPayments();
     _amountTenderedController.clear(); // Clear tendered amount controller
     _updateSecondaryDisplay();
+    _saveDraftState();
     notifyListeners();
   }
 
@@ -987,7 +1049,38 @@ class POSScreenController extends ChangeNotifier {
 
     _cart[index] = existingItem.copyWith(notes: note);
     _cart[index].inventoryItem.value = product;
+    _saveDraftState();
     notifyListeners();
+  }
+
+  Future<void> _saveDraftState() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      if (_cart.isNotEmpty) {
+        final List<String> cartJsonList = _cart.map((item) => jsonEncode(item.toJson())).toList();
+        await prefs.setStringList(AppConstants.keyDraftCart, cartJsonList);
+      } else {
+        await prefs.remove(AppConstants.keyDraftCart);
+      }
+
+      if (_selectedCustomer != null) {
+        await prefs.setString(AppConstants.keyDraftCustomer, jsonEncode(_selectedCustomer!.toJson()));
+      } else {
+        await prefs.remove(AppConstants.keyDraftCustomer);
+      }
+    } catch (e) {
+      debugPrint('Error saving POS draft state: $e');
+    }
+  }
+
+  Future<void> _clearDraftState() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.keyDraftCart);
+      await prefs.remove(AppConstants.keyDraftCustomer);
+    } catch (e) {
+      debugPrint('Error clearing POS draft state: $e');
+    }
   }
 
   Future<MobilePosShift?> _getCurrentShift() async {
@@ -1596,8 +1689,50 @@ class POSScreenController extends ChangeNotifier {
 
       await _saleService.completeSaleTransaction(newSale,_payments ,convertedCart,customersToUpdate);
 
+      // Immediately record and save shift transaction to guarantee shift persistence
+      final MobilePosShift currentShiftToSave = (await _getCurrentShift()) ?? currentShift;
+      currentShiftToSave.shiftCurrencyAmounts ??= [];
+      final List<MobileShiftCurrencyAmount> newActivitiesToExport = [];
+
+      for (var payment in _payments) {
+        final MobileShiftCurrencyAmount paymentShiftAmount = MobileShiftCurrencyAmount(
+          id: null,
+          dateCreated: null,
+          timeCreated: DateFormat(AppConstants.APP_DATE_TIME_FMT).format(DateTime.now()),
+          active: true,
+          currency: payment.currency.value ?? _selectedCurrency!,
+          amount: payment.amount,
+          notes: _cart.isEmpty
+              ? 'Account top up via ${(payment.paymentType.value?.name ?? 'Payment')}'
+              : 'Payment for sale ${newSale.posReference} via ${(payment.paymentType.value?.name ?? 'Payment')}',
+          amountType: _cart.isEmpty ? 'ACCOUNT_TOP_UP' : 'SALE',
+          ref: 'SL_${DateTime.now().millisecondsSinceEpoch}${_payments.indexOf(payment)}',
+          posReference: newSale.posReference,
+          shiftReference: currentShiftToSave.shiftReference,
+          isCash: payment.paymentType.value?.isCash == true || ((payment.paymentType.value?.name ?? '').toLowerCase().startsWith('cash')),
+          paymentType: payment.paymentType.value?.name ?? 'Cash',
+        );
+        currentShiftToSave.shiftCurrencyAmounts!.add(paymentShiftAmount);
+        newActivitiesToExport.add(paymentShiftAmount);
+      }
+
+      for (var accountCredit in _pendingAccountCredits) {
+        accountCredit.posReference = '${newSale.posReference}_CA';
+        accountCredit.shiftReference = currentShiftToSave.shiftReference;
+        currentShiftToSave.shiftCurrencyAmounts!.add(accountCredit);
+        newActivitiesToExport.add(accountCredit);
+      }
+      _pendingAccountCredits.clear();
+
+      // Await shift save immediately to ensure local/remote persistence
+      await _saveShift(currentShiftToSave);
+
       if (_heldSaleId != null) {
-        await removeHeldSale(_heldSaleId!);
+        try {
+          await removeHeldSale(_heldSaleId!);
+        } catch (e) {
+          debugPrint('Error removing held sale: $e');
+        }
       }
 
       try {
@@ -1608,60 +1743,41 @@ class POSScreenController extends ChangeNotifier {
         debugPrint('Error auto-printing receipt: $e');
       }
 
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String stockKey = _isOnline ? AppConstants.keyBranchStock : AppConstants.keyOfflineBranchStock;
-      final List<String> stockStrings = prefs.getStringList(stockKey) ?? [];
-      final List<BranchStock> allStocks = stockStrings.map((e) => BranchStock.fromJson(jsonDecode(e))).toList();
+      try {
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        final String stockKey = _isOnline ? AppConstants.keyBranchStock : AppConstants.keyOfflineBranchStock;
+        final List<String> stockStrings = prefs.getStringList(stockKey) ?? [];
+        final List<BranchStock> allStocks = stockStrings.map((e) {
+          try {
+            return BranchStock.fromJson(jsonDecode(e));
+          } catch (err) {
+            return null;
+          }
+        }).whereNotNull().toList();
 
-      for (var cartItem in _cart) {
-        if (cartItem.inventoryItem.value?.isService == true) continue;
-        final stockIndex = allStocks.indexWhere((s) =>
-        s.item.value?.id == cartItem.inventoryItem.value?.id &&
-            s.branch.value?.id == _selectedBranch?.id
-        );
-        if (stockIndex != -1) {
-          final stock = allStocks[stockIndex];
-          allStocks[stockIndex] = stock.copyWith(stock: stock.stock - cartItem.quantity);
+        for (var cartItem in _cart) {
+          if (cartItem.inventoryItem.value?.isService == true) continue;
+          final stockIndex = allStocks.indexWhere((s) =>
+          s.item.value?.id == cartItem.inventoryItem.value?.id &&
+              s.branch.value?.id == _selectedBranch?.id
+          );
+          if (stockIndex != -1) {
+            final stock = allStocks[stockIndex];
+            allStocks[stockIndex] = stock.copyWith(stock: stock.stock - cartItem.quantity);
+          }
         }
+        await prefs.setStringList(stockKey, allStocks.map((e) => jsonEncode(e.toJson())).toList());
+      } catch (e) {
+        debugPrint('Error updating branch stock: $e');
       }
-      await prefs.setStringList(stockKey, allStocks.map((e) => jsonEncode(e.toJson())).toList());
-
-      currentShift.shiftCurrencyAmounts ??= [];
-      final List<MobileShiftCurrencyAmount> newActivitiesToExport = [];
-
-      for (var payment in _payments) {
-        final MobileShiftCurrencyAmount paymentShiftAmount = MobileShiftCurrencyAmount(
-          id:null,
-          dateCreated:null,
-          timeCreated: DateFormat(AppConstants.APP_DATE_TIME_FMT).format(DateTime.now()),
-          active: true,
-          currency: payment.currency.value!,
-          amount: payment.amount,
-          notes: _cart.isEmpty ? 'Account top up via ${payment.paymentType.value!.name}' : 'Payment for sale ${newSale.posReference} via ${payment.paymentType.value!.name}',
-          amountType: _cart.isEmpty ? 'ACCOUNT_TOP_UP' : 'SALE',
-          ref: 'SL_${DateTime.now().millisecondsSinceEpoch}${_payments.indexOf(payment)}',
-          posReference: newSale.posReference,
-          shiftReference: currentShift.shiftReference,
-          isCash: payment.paymentType.value!.isCash == true || (payment.paymentType.value!.name.toLowerCase().startsWith('cash')),
-          paymentType: payment.paymentType.value!.name,
-        );
-        currentShift.shiftCurrencyAmounts!.add(paymentShiftAmount);
-        newActivitiesToExport.add(paymentShiftAmount);
-      }
-
-      for (var accountCredit in _pendingAccountCredits) {
-        accountCredit.posReference = '${newSale.posReference}_CA';
-        accountCredit.shiftReference = currentShift.shiftReference;
-        currentShift.shiftCurrencyAmounts!.add(accountCredit);
-        newActivitiesToExport.add(accountCredit);
-      }
-      _pendingAccountCredits.clear();
 
       if (newActivitiesToExport.isNotEmpty) {
-        await _excelExportService.exportShiftCurrencyAmountsToExcel(newActivitiesToExport);
+        try {
+          await _excelExportService.exportShiftCurrencyAmountsToExcel(newActivitiesToExport);
+        } catch (e) {
+          debugPrint('Error exporting shift currency amounts to Excel: $e');
+        }
       }
-
-      _saveShift(currentShift);
 
       if (!context.mounted) return;
 
@@ -1790,9 +1906,13 @@ class POSScreenController extends ChangeNotifier {
         currentShift.shiftCurrencyAmounts ??= [];
         currentShift.shiftCurrencyAmounts!.add(shiftAmount);
 
-        await _excelExportService.exportShiftCurrencyAmountsToExcel([shiftAmount]);
-
         await _saveShift(currentShift);
+
+        try {
+          await _excelExportService.exportShiftCurrencyAmountsToExcel([shiftAmount]);
+        } catch (e) {
+          debugPrint('Error exporting shift currency amount to Excel: $e');
+        }
       }
       return savedPayment;
     } catch (e) {
@@ -1826,6 +1946,10 @@ class POSScreenController extends ChangeNotifier {
     _customerSearchController.clear();
     _searchQuery = '';
     _applyFilters();
+    await _clearDraftState();
+    if (newCustomer != null) {
+      await _saveDraftState();
+    }
     await _loadData();
     // Refresh selected customer from the reloaded list to ensure we have the latest object
     if (_selectedCustomer != null) {
@@ -1833,6 +1957,7 @@ class POSScreenController extends ChangeNotifier {
         (_selectedCustomer!.id != null && c.id == _selectedCustomer!.id) ||
         (c.name.toLowerCase() == _selectedCustomer!.name.toLowerCase())
       ) ?? _selectedCustomer;
+      await _saveDraftState();
     }
     _printReceiptForThisSale = _printerService.getAlwaysPrintReceipt() && _printerService.isPrinterConfigured;
     _fiscalizeThisSale = _printerService.getFiscalisationEnabled() && _printerService.getAlwaysFiscalize();
@@ -1993,6 +2118,7 @@ class POSScreenController extends ChangeNotifier {
         );
       }
       _printReceiptForThisSale = _printerService.getAlwaysPrintReceipt() && _printerService.isPrinterConfigured;
+      await _saveDraftState();
     } finally {
       _isLoading = false;
       _updateSecondaryDisplay();

@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 class AppConstants {
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   static const String appName = 'Vimbika Business';
-  // static const VIMBIKA_BACKEND_URL = "https://business.vimbika.co.zw/vimbika-zw/api";
+  static const VIMBIKA_BACKEND_URL = "https://business.vimbika.co.zw/vimbika-zw/api";
   // static const VIMBIKA_BACKEND_URL = "https://business.vimbika.africa/vimbika-africa/api";
   // static const VIMBIKA_BACKEND_URL = "https://demo.vimbika.africa/uat-vimbika/api";
   // static const VIMBIKA_BACKEND_URL = "https://mashwede.vimbika.africa/mashwede/api";
-      static const VIMBIKA_BACKEND_URL = "http://192.168.50.116:8080/vimbika-pro/api"; //Vimbika
+  //     static const VIMBIKA_BACKEND_URL = "http://192.168.50.129:8080/vimbika-pro/api"; //Vimbika
       // static const VIMBIKA_BACKEND_URL = "http://192.168.1.99:8080/vimbika-pro/api";
           // static const VIMBIKA_BACKEND_URL = "http://192.168.1.148:8080/vimbika-pro/api";
   // static const VIMBIKA_BACKEND_URL = "http://172.20.10.4:8080/vimbika-pro/api";
@@ -78,6 +78,8 @@ class AppConstants {
   static const String keyOfflineMobileShifts = 'offline_mobile_shifts'; // Added this for offline shifts
   static const String keyCurrentOpenShift = 'current_open_shift'; // Added this
   static const String keyHeldSales = 'held_sales'; // Added for holding sales
+  static const String keyDraftCart = 'draft_cart'; // Added for remembering POS cart
+  static const String keyDraftCustomer = 'draft_customer'; // Added for remembering selected POS customer
   static const String keyUnsyncedReceivedPayments = 'unsynced_received_payments'; // Added for unsynced received payments
   static const String keyCachedPastShifts = 'cached_past_shifts'; // Added for caching past shifts
   static const String keyLastFetchedUserId = 'last_fetched_user_id'; // Added for tracking last fetched user

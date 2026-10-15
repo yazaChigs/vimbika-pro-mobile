@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'package:vimbika_pro/utils/search_utils.dart';
 import 'add_inventory_item_screen.dart';
 import '../app_constants/app_constants.dart';
 // Assuming you have an ApiService for network calls
@@ -212,9 +213,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
         final item = stock.item.value;
         if (item == null) return false;
 
-        // Search Filter (Name, SKU, or Item Code)
-        final matchesSearch = item.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                             (item.itemCode?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+        // Search Filter (Name, SKU, Item Code, or Shorthand)
+        final matchesSearch = SearchUtils.matchesSearch(
+          name: item.name,
+          itemCode: item.itemCode,
+          query: _searchQuery,
+        );
 
         // Branch Filter
         final matchesBranch = _selectedBranch == null || stock.branch.value?.id == _selectedBranch!.id;

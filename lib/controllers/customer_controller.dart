@@ -355,9 +355,14 @@ class CustomerController extends ChangeNotifier {
         currentShift.shiftCurrencyAmounts ??= [];
         currentShift.shiftCurrencyAmounts!.add(shiftAmount);
 
-        await _excelExportService.exportShiftCurrencyAmountsToExcel([shiftAmount]);
-
         await prefs.setString(AppConstants.keyCurrentOpenShift, currentShift.toJson());
+
+        try {
+          await _excelExportService.exportShiftCurrencyAmountsToExcel([shiftAmount]);
+        } catch (e) {
+          debugPrint('Failed to export shift amount to Excel: $e');
+        }
+
         _shiftService.createShift(currentShift).catchError((e) {
           debugPrint('Failed to sync shift with API: $e');
           return currentShift;

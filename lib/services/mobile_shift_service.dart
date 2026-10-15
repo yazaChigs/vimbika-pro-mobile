@@ -138,6 +138,32 @@ class MobilePosShiftService {
       // Use the existing createShift method to talk to the API
       final syncedShift = await createShift(shiftToSync, syncOnly: true);
 
+      // Preserve / merge any local shift transactions that may have been recorded while sync was in flight
+      final String? currentOpenShiftJson = prefs.getString(AppConstants.keyCurrentOpenShift);
+      if (currentOpenShiftJson != null && currentOpenShiftJson.isNotEmpty) {
+        try {
+          final localShift = MobilePosShift.fromRawJson(currentOpenShiftJson);
+          if (localShift.shiftReference == syncedShift.shiftReference) {
+            final localAmounts = localShift.shiftCurrencyAmounts ?? [];
+            final syncedAmounts = syncedShift.shiftCurrencyAmounts ?? [];
+            final mergedAmounts = List<MobileShiftCurrencyAmount>.from(localAmounts);
+            for (var sa in syncedAmounts) {
+              if (!mergedAmounts.any((m) =>
+                  (sa.ref != null && sa.ref == m.ref) ||
+                  (sa.posReference != null && sa.posReference == m.posReference))) {
+                mergedAmounts.add(sa);
+              }
+            }
+            syncedShift.shiftCurrencyAmounts = mergedAmounts;
+            if (localShift.kotNumber != null && (syncedShift.kotNumber == null || (syncedShift.kotNumber ?? 0) < localShift.kotNumber!)) {
+              syncedShift.kotNumber = localShift.kotNumber;
+            }
+          }
+        } catch (e) {
+          print('Error merging local shift amounts in background sync: $e');
+        }
+      }
+
       // If sync is successful, update the locally stored shift with server data (e.g., ID)
       await prefs.setString(AppConstants.keyCurrentOpenShift, syncedShift.toJson());
       print('Background shift sync successful. Local shift updated.');
@@ -208,11 +234,17 @@ class MobilePosShiftService {
     }
     final MobilePosShift createdShift = MobilePosShift.fromJson(items.first);
     
-    // Preserve kotNumber if it'\''s missing from server response
+    // Preserve kotNumber if it's missing from server response
     if (createdShift.kotNumber == null || createdShift.kotNumber == 0) {
       createdShift.kotNumber = shift.kotNumber;
     }
     
+    // Preserve shiftCurrencyAmounts if missing from server response
+    if ((createdShift.shiftCurrencyAmounts == null || createdShift.shiftCurrencyAmounts!.isEmpty) &&
+        (shift.shiftCurrencyAmounts != null && shift.shiftCurrencyAmounts!.isNotEmpty)) {
+      createdShift.shiftCurrencyAmounts = shift.shiftCurrencyAmounts;
+    }
+
     // Save current open shift to shared prefs
     if (!(createdShift.isShiftClosed ?? false)) {
       await prefs.setString(AppConstants.keyCurrentOpenShift, createdShift.toJson());
@@ -276,9 +308,15 @@ class MobilePosShiftService {
     }
     final MobilePosShift updatedShift = MobilePosShift.fromJson(items.first);
 
-    // Preserve kotNumber if it'\''s missing from server response
+    // Preserve kotNumber if it's missing from server response
     if (updatedShift.kotNumber == null || updatedShift.kotNumber == 0) {
       updatedShift.kotNumber = shift.kotNumber;
+    }
+    
+    // Preserve shiftCurrencyAmounts if missing from server response
+    if ((updatedShift.shiftCurrencyAmounts == null || updatedShift.shiftCurrencyAmounts!.isEmpty) &&
+        (shift.shiftCurrencyAmounts != null && shift.shiftCurrencyAmounts!.isNotEmpty)) {
+      updatedShift.shiftCurrencyAmounts = shift.shiftCurrencyAmounts;
     }
     
     // Update current open shift in shared prefs

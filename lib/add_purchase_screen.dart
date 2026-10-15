@@ -11,6 +11,7 @@ import 'package:vimbika_pro/inventory/add_inventory_item_screen.dart';
 import 'package:vimbika_pro/supplier/add_supplier_screen.dart'; // Import AddSupplierScreen
 import 'package:vimbika_pro/model/branch_stock.dart';
 import 'package:vimbika_pro/app_constants/app_constants.dart';
+import 'package:vimbika_pro/utils/search_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -806,7 +807,11 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
           final filteredItems = _inventoryItems
-              .where((item) => item.name.toLowerCase().contains(searchQuery.toLowerCase()))
+              .where((item) => SearchUtils.matchesSearch(
+                    name: item.name,
+                    itemCode: item.itemCode,
+                    query: searchQuery,
+                  ))
               .toList();
 
           final double totalQuantityAdded = _cartItems.fold<double>(0.0, (sum, item) => sum + item.quantity);
