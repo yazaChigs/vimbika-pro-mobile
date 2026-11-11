@@ -87,7 +87,7 @@ class SaleService {
     }
   }
 
-  Future<void> reverseSale(String saleId) async {
+  Future<void> reverseSale(String saleId, {String? notes}) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? userData = prefs.getString(AppConstants.keyOnlineUserData);
     
@@ -97,9 +97,14 @@ class SaleService {
     final String? companyId = user.companyId;
     if (companyId == null) throw Exception('Company ID not found for user');
 
+    final Map<String, dynamic> body = {'id': saleId};
+    if (notes != null && notes.isNotEmpty) {
+      body['notes'] = notes;
+    }
+
     await _client.postAuthWithCompanyHeader(
       '/sale/reverse',
-      jsonEncode({'id': saleId}),
+      jsonEncode(body),
       companyId,
       'POST',
     );

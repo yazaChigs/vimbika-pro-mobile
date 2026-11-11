@@ -97,73 +97,78 @@ const SaleSchema = CollectionSchema(
       name: r'modifiedByName',
       type: IsarType.string,
     ),
-    r'posReference': PropertySchema(
+    r'notes': PropertySchema(
       id: 16,
+      name: r'notes',
+      type: IsarType.string,
+    ),
+    r'posReference': PropertySchema(
+      id: 17,
       name: r'posReference',
       type: IsarType.string,
     ),
     r'receiptQrCode': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'receiptQrCode',
       type: IsarType.string,
     ),
     r'receiptQrData': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'receiptQrData',
       type: IsarType.string,
     ),
     r'referenceNumber': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'referenceNumber',
       type: IsarType.string,
     ),
     r'saleStatus': PropertySchema(
-      id: 20,
+      id: 21,
       name: r'saleStatus',
       type: IsarType.string,
     ),
     r'shiftReference': PropertySchema(
-      id: 21,
+      id: 22,
       name: r'shiftReference',
       type: IsarType.string,
     ),
     r'taxInvoice': PropertySchema(
-      id: 22,
+      id: 23,
       name: r'taxInvoice',
       type: IsarType.bool,
     ),
     r'ticketName': PropertySchema(
-      id: 23,
+      id: 24,
       name: r'ticketName',
       type: IsarType.string,
     ),
     r'timeCompleted': PropertySchema(
-      id: 24,
+      id: 25,
       name: r'timeCompleted',
       type: IsarType.string,
     ),
     r'timeIniated': PropertySchema(
-      id: 25,
+      id: 26,
       name: r'timeIniated',
       type: IsarType.string,
     ),
     r'totalDiscount': PropertySchema(
-      id: 26,
+      id: 27,
       name: r'totalDiscount',
       type: IsarType.double,
     ),
     r'totalQuantity': PropertySchema(
-      id: 27,
+      id: 28,
       name: r'totalQuantity',
       type: IsarType.double,
     ),
     r'totalTaxAmount': PropertySchema(
-      id: 28,
+      id: 29,
       name: r'totalTaxAmount',
       type: IsarType.double,
     ),
     r'version': PropertySchema(
-      id: 29,
+      id: 30,
       name: r'version',
       type: IsarType.long,
     )
@@ -280,6 +285,12 @@ int _saleEstimateSize(
     }
   }
   {
+    final value = object.notes;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.posReference;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -358,20 +369,21 @@ void _saleSerialize(
   writer.writeBool(offsets[13], object.isSynced);
   writer.writeLong(offsets[14], object.kotNumber);
   writer.writeString(offsets[15], object.modifiedByName);
-  writer.writeString(offsets[16], object.posReference);
-  writer.writeString(offsets[17], object.receiptQrCode);
-  writer.writeString(offsets[18], object.receiptQrData);
-  writer.writeString(offsets[19], object.referenceNumber);
-  writer.writeString(offsets[20], object.saleStatus);
-  writer.writeString(offsets[21], object.shiftReference);
-  writer.writeBool(offsets[22], object.taxInvoice);
-  writer.writeString(offsets[23], object.ticketName);
-  writer.writeString(offsets[24], object.timeCompleted);
-  writer.writeString(offsets[25], object.timeIniated);
-  writer.writeDouble(offsets[26], object.totalDiscount);
-  writer.writeDouble(offsets[27], object.totalQuantity);
-  writer.writeDouble(offsets[28], object.totalTaxAmount);
-  writer.writeLong(offsets[29], object.version);
+  writer.writeString(offsets[16], object.notes);
+  writer.writeString(offsets[17], object.posReference);
+  writer.writeString(offsets[18], object.receiptQrCode);
+  writer.writeString(offsets[19], object.receiptQrData);
+  writer.writeString(offsets[20], object.referenceNumber);
+  writer.writeString(offsets[21], object.saleStatus);
+  writer.writeString(offsets[22], object.shiftReference);
+  writer.writeBool(offsets[23], object.taxInvoice);
+  writer.writeString(offsets[24], object.ticketName);
+  writer.writeString(offsets[25], object.timeCompleted);
+  writer.writeString(offsets[26], object.timeIniated);
+  writer.writeDouble(offsets[27], object.totalDiscount);
+  writer.writeDouble(offsets[28], object.totalQuantity);
+  writer.writeDouble(offsets[29], object.totalTaxAmount);
+  writer.writeLong(offsets[30], object.version);
 }
 
 Sale _saleDeserialize(
@@ -397,20 +409,21 @@ Sale _saleDeserialize(
     isSynced: reader.readBoolOrNull(offsets[13]) ?? false,
     kotNumber: reader.readLongOrNull(offsets[14]),
     modifiedByName: reader.readStringOrNull(offsets[15]),
-    posReference: reader.readStringOrNull(offsets[16]),
-    receiptQrCode: reader.readStringOrNull(offsets[17]),
-    receiptQrData: reader.readStringOrNull(offsets[18]),
-    referenceNumber: reader.readStringOrNull(offsets[19]),
-    saleStatus: reader.readStringOrNull(offsets[20]),
-    shiftReference: reader.readStringOrNull(offsets[21]),
-    taxInvoice: reader.readBoolOrNull(offsets[22]),
-    ticketName: reader.readStringOrNull(offsets[23]),
-    timeCompleted: reader.readStringOrNull(offsets[24]),
-    timeIniated: reader.readStringOrNull(offsets[25]),
-    totalDiscount: reader.readDoubleOrNull(offsets[26]),
-    totalQuantity: reader.readDoubleOrNull(offsets[27]),
-    totalTaxAmount: reader.readDoubleOrNull(offsets[28]),
-    version: reader.readLongOrNull(offsets[29]),
+    notes: reader.readStringOrNull(offsets[16]),
+    posReference: reader.readStringOrNull(offsets[17]),
+    receiptQrCode: reader.readStringOrNull(offsets[18]),
+    receiptQrData: reader.readStringOrNull(offsets[19]),
+    referenceNumber: reader.readStringOrNull(offsets[20]),
+    saleStatus: reader.readStringOrNull(offsets[21]),
+    shiftReference: reader.readStringOrNull(offsets[22]),
+    taxInvoice: reader.readBoolOrNull(offsets[23]),
+    ticketName: reader.readStringOrNull(offsets[24]),
+    timeCompleted: reader.readStringOrNull(offsets[25]),
+    timeIniated: reader.readStringOrNull(offsets[26]),
+    totalDiscount: reader.readDoubleOrNull(offsets[27]),
+    totalQuantity: reader.readDoubleOrNull(offsets[28]),
+    totalTaxAmount: reader.readDoubleOrNull(offsets[29]),
+    version: reader.readLongOrNull(offsets[30]),
   );
   object.isarId = id;
   return object;
@@ -468,20 +481,22 @@ P _saleDeserializeProp<P>(
     case 21:
       return (reader.readStringOrNull(offset)) as P;
     case 22:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 23:
       return (reader.readStringOrNull(offset)) as P;
+    case 23:
+      return (reader.readBoolOrNull(offset)) as P;
     case 24:
       return (reader.readStringOrNull(offset)) as P;
     case 25:
       return (reader.readStringOrNull(offset)) as P;
     case 26:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 27:
       return (reader.readDoubleOrNull(offset)) as P;
     case 28:
       return (reader.readDoubleOrNull(offset)) as P;
     case 29:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 30:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2303,6 +2318,150 @@ extension SaleQueryFilter on QueryBuilder<Sale, Sale, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'modifiedByName',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'notes',
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'notes',
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'notes',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesContains(String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'notes',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesMatches(String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'notes',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'notes',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterFilterCondition> notesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'notes',
         value: '',
       ));
     });
@@ -4325,6 +4484,18 @@ extension SaleQuerySortBy on QueryBuilder<Sale, Sale, QSortBy> {
     });
   }
 
+  QueryBuilder<Sale, Sale, QAfterSortBy> sortByNotes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterSortBy> sortByNotesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.desc);
+    });
+  }
+
   QueryBuilder<Sale, Sale, QAfterSortBy> sortByPosReference() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'posReference', Sort.asc);
@@ -4699,6 +4870,18 @@ extension SaleQuerySortThenBy on QueryBuilder<Sale, Sale, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Sale, Sale, QAfterSortBy> thenByNotes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Sale, Sale, QAfterSortBy> thenByNotesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notes', Sort.desc);
+    });
+  }
+
   QueryBuilder<Sale, Sale, QAfterSortBy> thenByPosReference() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'posReference', Sort.asc);
@@ -4977,6 +5160,13 @@ extension SaleQueryWhereDistinct on QueryBuilder<Sale, Sale, QDistinct> {
     });
   }
 
+  QueryBuilder<Sale, Sale, QDistinct> distinctByNotes(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'notes', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Sale, Sale, QDistinct> distinctByPosReference(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -5179,6 +5369,12 @@ extension SaleQueryProperty on QueryBuilder<Sale, Sale, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Sale, String?, QQueryOperations> notesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'notes');
+    });
+  }
+
   QueryBuilder<Sale, String?, QQueryOperations> posReferenceProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'posReference');
@@ -5299,6 +5495,7 @@ Sale _$SaleFromJson(Map<String, dynamic> json) => Sale(
       amountTendered: (json['amountTendered'] as num?)?.toDouble(),
       receiptQrCode: json['receiptQrCode'] as String?,
       receiptQrData: json['receiptQrData'] as String?,
+      notes: json['notes'] as String?,
       heldItems: (json['heldItems'] as List<dynamic>?)
               ?.map((e) => SaleItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -5350,4 +5547,5 @@ Map<String, dynamic> _$SaleToJson(Sale instance) => <String, dynamic>{
       'amountTendered': instance.amountTendered,
       'receiptQrCode': instance.receiptQrCode,
       'receiptQrData': instance.receiptQrData,
+      'notes': instance.notes,
     };

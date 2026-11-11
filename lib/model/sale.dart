@@ -75,6 +75,7 @@ class Sale {
   double? amountTendered;
   String? receiptQrCode;
   String? receiptQrData;
+  String? notes;
 
   Sale({
     this.id,
@@ -107,6 +108,7 @@ class Sale {
     this.amountTendered,
     this.receiptQrCode,
     this.receiptQrData,
+    this.notes,
     this.heldItems = const [],
     this.heldCurrency,
     this.heldBranch,
@@ -173,6 +175,7 @@ class Sale {
       'customerAccBankType',
       'receiptQrCode',
       'receiptQrData',
+      'notes',
     ];
     for (var field in stringFields) {
       if (json[field] != null && json[field] is! String) {
@@ -296,6 +299,7 @@ class Sale {
     int? kotNumber,
     String? receiptQrCode,
     String? receiptQrData,
+    String? notes,
     List<SaleItem>? heldItems,
     Currency? heldCurrency,
     Branch? heldBranch,
@@ -335,6 +339,7 @@ class Sale {
       amountTendered: amountTendered ?? this.amountTendered,
       receiptQrCode: receiptQrCode ?? this.receiptQrCode,
       receiptQrData: receiptQrData ?? this.receiptQrData,
+      notes: notes ?? this.notes,
       heldItems: heldItems ?? this.heldItems,
       heldCurrency: heldCurrency ?? this.heldCurrency,
       heldBranch: heldBranch ?? this.heldBranch,

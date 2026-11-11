@@ -17,63 +17,68 @@ const BranchSchema = CollectionSchema(
   name: r'Branch',
   id: 7089804700259644623,
   properties: {
-    r'address': PropertySchema(
+    r'city': PropertySchema(
       id: 0,
-      name: r'address',
+      name: r'city',
+      type: IsarType.string,
+    ),
+    r'contactNumber': PropertySchema(
+      id: 1,
+      name: r'contactNumber',
       type: IsarType.string,
     ),
     r'createdByName': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'createdByName',
       type: IsarType.string,
     ),
     r'dateCreated': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'dateCreated',
       type: IsarType.string,
     ),
     r'dateModified': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'dateModified',
       type: IsarType.string,
     ),
     r'description': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'description',
       type: IsarType.string,
     ),
     r'email': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'email',
       type: IsarType.string,
     ),
     r'hashCode': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'hashCode',
       type: IsarType.long,
     ),
     r'id': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'id',
       type: IsarType.string,
     ),
     r'modifiedByName': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'modifiedByName',
       type: IsarType.string,
     ),
     r'name': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'name',
       type: IsarType.string,
     ),
-    r'phoneNumber': PropertySchema(
-      id: 10,
-      name: r'phoneNumber',
+    r'street': PropertySchema(
+      id: 11,
+      name: r'street',
       type: IsarType.string,
     ),
     r'version': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'version',
       type: IsarType.long,
     )
@@ -106,7 +111,13 @@ int _branchEstimateSize(
 ) {
   var bytesCount = offsets.last;
   {
-    final value = object.street;
+    final value = object.city;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.contactNumber;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -160,7 +171,7 @@ int _branchEstimateSize(
     }
   }
   {
-    final value = object.contactNumber;
+    final value = object.street;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -174,18 +185,19 @@ void _branchSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.street);
-  writer.writeString(offsets[1], object.createdByName);
-  writer.writeString(offsets[2], object.dateCreated);
-  writer.writeString(offsets[3], object.dateModified);
-  writer.writeString(offsets[4], object.description);
-  writer.writeString(offsets[5], object.email);
-  writer.writeLong(offsets[6], object.hashCode);
-  writer.writeString(offsets[7], object.id);
-  writer.writeString(offsets[8], object.modifiedByName);
-  writer.writeString(offsets[9], object.name);
-  writer.writeString(offsets[10], object.contactNumber);
-  writer.writeLong(offsets[11], object.version);
+  writer.writeString(offsets[0], object.city);
+  writer.writeString(offsets[1], object.contactNumber);
+  writer.writeString(offsets[2], object.createdByName);
+  writer.writeString(offsets[3], object.dateCreated);
+  writer.writeString(offsets[4], object.dateModified);
+  writer.writeString(offsets[5], object.description);
+  writer.writeString(offsets[6], object.email);
+  writer.writeLong(offsets[7], object.hashCode);
+  writer.writeString(offsets[8], object.id);
+  writer.writeString(offsets[9], object.modifiedByName);
+  writer.writeString(offsets[10], object.name);
+  writer.writeString(offsets[11], object.street);
+  writer.writeLong(offsets[12], object.version);
 }
 
 Branch _branchDeserialize(
@@ -195,17 +207,18 @@ Branch _branchDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Branch(
-    street: reader.readStringOrNull(offsets[0]),
-    createdByName: reader.readStringOrNull(offsets[1]),
-    dateCreated: reader.readStringOrNull(offsets[2]),
-    dateModified: reader.readStringOrNull(offsets[3]),
-    description: reader.readStringOrNull(offsets[4]),
-    email: reader.readStringOrNull(offsets[5]),
-    id: reader.readStringOrNull(offsets[7]),
-    modifiedByName: reader.readStringOrNull(offsets[8]),
-    name: reader.readStringOrNull(offsets[9]),
-    contactNumber: reader.readStringOrNull(offsets[10]),
-    version: reader.readLongOrNull(offsets[11]),
+    city: reader.readStringOrNull(offsets[0]),
+    contactNumber: reader.readStringOrNull(offsets[1]),
+    createdByName: reader.readStringOrNull(offsets[2]),
+    dateCreated: reader.readStringOrNull(offsets[3]),
+    dateModified: reader.readStringOrNull(offsets[4]),
+    description: reader.readStringOrNull(offsets[5]),
+    email: reader.readStringOrNull(offsets[6]),
+    id: reader.readStringOrNull(offsets[8]),
+    modifiedByName: reader.readStringOrNull(offsets[9]),
+    name: reader.readStringOrNull(offsets[10]),
+    street: reader.readStringOrNull(offsets[11]),
+    version: reader.readLongOrNull(offsets[12]),
   );
   object.isarId = id;
   return object;
@@ -231,9 +244,9 @@ P _branchDeserializeProp<P>(
     case 5:
       return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readLong(offset)) as P;
-    case 7:
       return (reader.readStringOrNull(offset)) as P;
+    case 7:
+      return (reader.readLong(offset)) as P;
     case 8:
       return (reader.readStringOrNull(offset)) as P;
     case 9:
@@ -241,6 +254,8 @@ P _branchDeserializeProp<P>(
     case 10:
       return (reader.readStringOrNull(offset)) as P;
     case 11:
+      return (reader.readStringOrNull(offset)) as P;
+    case 12:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -336,36 +351,36 @@ extension BranchQueryWhere on QueryBuilder<Branch, Branch, QWhereClause> {
 }
 
 extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressIsNull() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'address',
+        property: r'city',
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressIsNotNull() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'address',
+        property: r'city',
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressEqualTo(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityEqualTo(
     String? value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressGreaterThan(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -373,14 +388,14 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         include: include,
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressLessThan(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -388,14 +403,14 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.lessThan(
         include: include,
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressBetween(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -404,7 +419,7 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
-        property: r'address',
+        property: r'city',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -414,69 +429,215 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressStartsWith(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressEndsWith(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityEndsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressContains(
-      String value,
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityContains(String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressMatches(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityMatches(
       String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
-        property: r'address',
+        property: r'city',
         wildcard: pattern,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressIsEmpty() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'address',
+        property: r'city',
         value: '',
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> addressIsNotEmpty() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> cityIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'address',
+        property: r'city',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'contactNumber',
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'contactNumber',
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'contactNumber',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'contactNumber',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'contactNumber',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'contactNumber',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'contactNumber',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'contactNumber',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'contactNumber',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'contactNumber',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> contactNumberIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'contactNumber',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterFilterCondition>
+      contactNumberIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'contactNumber',
         value: '',
       ));
     });
@@ -1755,36 +1916,36 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberIsNull() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'phoneNumber',
+        property: r'street',
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberIsNotNull() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'phoneNumber',
+        property: r'street',
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberEqualTo(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetEqualTo(
     String? value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberGreaterThan(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1792,14 +1953,14 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         include: include,
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberLessThan(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1807,14 +1968,14 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.lessThan(
         include: include,
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberBetween(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -1823,7 +1984,7 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
-        property: r'phoneNumber',
+        property: r'street',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -1833,69 +1994,69 @@ extension BranchQueryFilter on QueryBuilder<Branch, Branch, QFilterCondition> {
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberStartsWith(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberEndsWith(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetEndsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberContains(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetContains(
       String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberMatches(
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetMatches(
       String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
-        property: r'phoneNumber',
+        property: r'street',
         wildcard: pattern,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberIsEmpty() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'phoneNumber',
+        property: r'street',
         value: '',
       ));
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterFilterCondition> phoneNumberIsNotEmpty() {
+  QueryBuilder<Branch, Branch, QAfterFilterCondition> streetIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'phoneNumber',
+        property: r'street',
         value: '',
       ));
     });
@@ -1989,15 +2150,27 @@ extension BranchQueryLinks on QueryBuilder<Branch, Branch, QFilterCondition> {
 }
 
 extension BranchQuerySortBy on QueryBuilder<Branch, Branch, QSortBy> {
-  QueryBuilder<Branch, Branch, QAfterSortBy> sortByAddress() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> sortByCity() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.asc);
+      return query.addSortBy(r'city', Sort.asc);
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterSortBy> sortByAddressDesc() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> sortByCityDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.desc);
+      return query.addSortBy(r'city', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterSortBy> sortByContactNumber() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'contactNumber', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterSortBy> sortByContactNumberDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'contactNumber', Sort.desc);
     });
   }
 
@@ -2109,15 +2282,15 @@ extension BranchQuerySortBy on QueryBuilder<Branch, Branch, QSortBy> {
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterSortBy> sortByPhoneNumber() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> sortByStreet() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.asc);
+      return query.addSortBy(r'street', Sort.asc);
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterSortBy> sortByPhoneNumberDesc() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> sortByStreetDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.desc);
+      return query.addSortBy(r'street', Sort.desc);
     });
   }
 
@@ -2135,15 +2308,27 @@ extension BranchQuerySortBy on QueryBuilder<Branch, Branch, QSortBy> {
 }
 
 extension BranchQuerySortThenBy on QueryBuilder<Branch, Branch, QSortThenBy> {
-  QueryBuilder<Branch, Branch, QAfterSortBy> thenByAddress() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> thenByCity() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.asc);
+      return query.addSortBy(r'city', Sort.asc);
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterSortBy> thenByAddressDesc() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> thenByCityDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.desc);
+      return query.addSortBy(r'city', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterSortBy> thenByContactNumber() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'contactNumber', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QAfterSortBy> thenByContactNumberDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'contactNumber', Sort.desc);
     });
   }
 
@@ -2267,15 +2452,15 @@ extension BranchQuerySortThenBy on QueryBuilder<Branch, Branch, QSortThenBy> {
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterSortBy> thenByPhoneNumber() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> thenByStreet() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.asc);
+      return query.addSortBy(r'street', Sort.asc);
     });
   }
 
-  QueryBuilder<Branch, Branch, QAfterSortBy> thenByPhoneNumberDesc() {
+  QueryBuilder<Branch, Branch, QAfterSortBy> thenByStreetDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.desc);
+      return query.addSortBy(r'street', Sort.desc);
     });
   }
 
@@ -2293,10 +2478,18 @@ extension BranchQuerySortThenBy on QueryBuilder<Branch, Branch, QSortThenBy> {
 }
 
 extension BranchQueryWhereDistinct on QueryBuilder<Branch, Branch, QDistinct> {
-  QueryBuilder<Branch, Branch, QDistinct> distinctByAddress(
+  QueryBuilder<Branch, Branch, QDistinct> distinctByCity(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'address', caseSensitive: caseSensitive);
+      return query.addDistinctBy(r'city', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Branch, Branch, QDistinct> distinctByContactNumber(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'contactNumber',
+          caseSensitive: caseSensitive);
     });
   }
 
@@ -2364,10 +2557,10 @@ extension BranchQueryWhereDistinct on QueryBuilder<Branch, Branch, QDistinct> {
     });
   }
 
-  QueryBuilder<Branch, Branch, QDistinct> distinctByPhoneNumber(
+  QueryBuilder<Branch, Branch, QDistinct> distinctByStreet(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'phoneNumber', caseSensitive: caseSensitive);
+      return query.addDistinctBy(r'street', caseSensitive: caseSensitive);
     });
   }
 
@@ -2385,9 +2578,15 @@ extension BranchQueryProperty on QueryBuilder<Branch, Branch, QQueryProperty> {
     });
   }
 
-  QueryBuilder<Branch, String?, QQueryOperations> addressProperty() {
+  QueryBuilder<Branch, String?, QQueryOperations> cityProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'address');
+      return query.addPropertyName(r'city');
+    });
+  }
+
+  QueryBuilder<Branch, String?, QQueryOperations> contactNumberProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'contactNumber');
     });
   }
 
@@ -2445,9 +2644,9 @@ extension BranchQueryProperty on QueryBuilder<Branch, Branch, QQueryProperty> {
     });
   }
 
-  QueryBuilder<Branch, String?, QQueryOperations> phoneNumberProperty() {
+  QueryBuilder<Branch, String?, QQueryOperations> streetProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'phoneNumber');
+      return query.addPropertyName(r'street');
     });
   }
 

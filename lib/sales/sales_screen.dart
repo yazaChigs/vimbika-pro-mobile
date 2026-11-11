@@ -364,97 +364,141 @@ class _SalesScreenState extends State<SalesScreen> {
       return;
     }
 
+    final TextEditingController notesController = TextEditingController();
+    final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Reverse Sale?'),
-        content: const Text('Are you sure you want to reverse this sale? This action cannot be undone.'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Are you sure you want to reverse this sale? This action cannot be undone.'),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: notesController,
+                decoration: const InputDecoration(
+                  labelText: 'Notes *',
+                  hintText: 'Enter reason/notes for reversing...',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Notes are required for reversal';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
             child: const Text('Reverse', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
     );
 
-    if (confirm == true) {
-      if (mounted) {
-        setState(() {
-          _isLoading = true;
-        });
+    if (confirm != true) {
+      notesController.dispose();
+      return;
+    }
+
+    final String reversalNotes = notesController.text.trim();
+    notesController.dispose();
+
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
+    try {
+      // Update sale status and save to Isar
+      final reversedSale = sale.copyWith(
+        saleStatus: SaleStatus.REVERSED.toString(),
+        notes: reversalNotes.isNotEmpty ? reversalNotes : sale.notes,
+      );
+      await _saleService.saveSale(reversedSale);
+
+      // Revert stock quantities in Isar
+      final branchStocks = await _isarService.getAllBranchStocks();
+      for (final item in sale.allItems) {
+        final stockIndex = branchStocks.indexWhere((bs) => bs.item.value?.id == item.inventoryItem.value?.id);
+        if (stockIndex != -1) {
+          final currentStock = branchStocks[stockIndex];
+          final updatedStock = currentStock.copyWith(stock: currentStock.stock + item.quantity);
+          branchStocks[stockIndex] = updatedStock;
+        }
       }
-      try {
-        // Update sale status and save to Isar
-        final reversedSale = sale.copyWith(saleStatus: SaleStatus.REVERSED.toString());
-        await _saleService.saveSale(reversedSale);
+      await _isarService.saveBranchStocks(branchStocks);
 
-        // Revert stock quantities in Isar
-        final branchStocks = await _isarService.getAllBranchStocks();
-        for (final item in sale.allItems) {
-          final stockIndex = branchStocks.indexWhere((bs) => bs.item.value?.id == item.inventoryItem.value?.id);
-          if (stockIndex != -1) {
-            final currentStock = branchStocks[stockIndex];
-            final updatedStock = currentStock.copyWith(stock: currentStock.stock + item.quantity);
-            branchStocks[stockIndex] = updatedStock;
-          }
+      // Revert stock quantities in SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      _isOnline = !(prefs.getBool(AppConstants.keyIsOfflineMode) ?? false);
+      final String branchStockKey = _isOnline ? AppConstants.keyBranchStock : AppConstants.keyOfflineBranchStock;
+      
+      // Load branch stock from SharedPreferences
+      final List<String> currentBranchStockJson = prefs.getStringList(branchStockKey) ?? [];
+      List<BranchStock> branchStocksFromPrefs = currentBranchStockJson.map((e) => BranchStock.fromJson(jsonDecode(e))).toList();
+
+      for (final item in sale.allItems) {
+        final stockIndex = branchStocksFromPrefs.indexWhere((bs) => bs.item.value?.id == item.inventoryItem.value?.id);
+        if (stockIndex != -1) {
+          final currentStock = branchStocksFromPrefs[stockIndex];
+          final updatedStock = currentStock.copyWith(stock: currentStock.stock + item.quantity);
+          branchStocksFromPrefs[stockIndex] = updatedStock;
         }
-        await _isarService.saveBranchStocks(branchStocks);
+      }
 
-        // Revert stock quantities in SharedPreferences
-        final prefs = await SharedPreferences.getInstance();
-        _isOnline = !(prefs.getBool(AppConstants.keyIsOfflineMode) ?? false);
-        final String branchStockKey = _isOnline ? AppConstants.keyBranchStock : AppConstants.keyOfflineBranchStock;
-        
-        // Load branch stock from SharedPreferences
-        final List<String> currentBranchStockJson = prefs.getStringList(branchStockKey) ?? [];
-        List<BranchStock> branchStocksFromPrefs = currentBranchStockJson.map((e) => BranchStock.fromJson(jsonDecode(e))).toList();
-
-        for (final item in sale.allItems) {
-          final stockIndex = branchStocksFromPrefs.indexWhere((bs) => bs.item.value?.id == item.inventoryItem.value?.id);
-          if (stockIndex != -1) {
-            final currentStock = branchStocksFromPrefs[stockIndex];
-            final updatedStock = currentStock.copyWith(stock: currentStock.stock + item.quantity);
-            branchStocksFromPrefs[stockIndex] = updatedStock;
-          }
-        }
-
-        final List<String> updatedBranchStockJson = branchStocksFromPrefs.map((bs) => jsonEncode(bs.toJson())).toList();
-        await prefs.setStringList(branchStockKey, updatedBranchStockJson);
+      final List<String> updatedBranchStockJson = branchStocksFromPrefs.map((bs) => jsonEncode(bs.toJson())).toList();
+      await prefs.setStringList(branchStockKey, updatedBranchStockJson);
 
 
-        // Run to API if synced and id is not null (which means it comes from API usually)
-        if (sale.isSynced == true && sale.id != null) {
-          await _saleService.reverseSale(sale.id.toString());
-        }
+      // Run to API if synced and id is not null (which means it comes from API usually)
+      if (sale.isSynced == true && sale.id != null) {
+        await _saleService.reverseSale(sale.id.toString(), notes: reversedSale.notes);
+      }
 
-        // Record the reversal activity in the current shift
-        if (_currentShift != null) {
-          await _mobileShiftService.recordSaleReversalActivity(sale, _currentShift!);
-        } else {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Warning: No active shift found to record reversal activity.'), backgroundColor: Colors.orange),
-            );
-          }
-        }
-
+      // Record the reversal activity in the current shift
+      if (_currentShift != null) {
+        await _mobileShiftService.recordSaleReversalActivity(reversedSale, _currentShift!);
+      } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sale reversed successfully'), backgroundColor: Colors.green),
+            const SnackBar(content: Text('Warning: No active shift found to record reversal activity.'), backgroundColor: Colors.orange),
           );
         }
-        await _loadData();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to reverse sale: $e'), backgroundColor: Colors.red),
-          );
-          setState(() {
-            _isLoading = false;
-          });
-        }
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sale reversed successfully'), backgroundColor: Colors.green),
+        );
+      }
+      await _loadData();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to reverse sale: $e'), backgroundColor: Colors.red),
+        );
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }

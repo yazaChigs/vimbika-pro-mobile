@@ -17,9 +17,9 @@ const CompanySchema = CollectionSchema(
   name: r'Company',
   id: -3921622125198845844,
   properties: {
-    r'address': PropertySchema(
+    r'city': PropertySchema(
       id: 0,
-      name: r'address',
+      name: r'city',
       type: IsarType.string,
     ),
     r'createdByName': PropertySchema(
@@ -62,28 +62,33 @@ const CompanySchema = CollectionSchema(
       name: r'logo',
       type: IsarType.string,
     ),
-    r'modifiedByName': PropertySchema(
+    r'mobilePhone': PropertySchema(
       id: 9,
+      name: r'mobilePhone',
+      type: IsarType.string,
+    ),
+    r'modifiedByName': PropertySchema(
+      id: 10,
       name: r'modifiedByName',
       type: IsarType.string,
     ),
     r'name': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'name',
       type: IsarType.string,
     ),
-    r'phoneNumber': PropertySchema(
-      id: 11,
-      name: r'phoneNumber',
+    r'street': PropertySchema(
+      id: 12,
+      name: r'street',
       type: IsarType.string,
     ),
     r'version': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'version',
       type: IsarType.long,
     ),
     r'website': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'website',
       type: IsarType.string,
     )
@@ -109,7 +114,7 @@ int _companyEstimateSize(
 ) {
   var bytesCount = offsets.last;
   {
-    final value = object.street;
+    final value = object.city;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -157,6 +162,12 @@ int _companyEstimateSize(
     }
   }
   {
+    final value = object.mobilePhone;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.modifiedByName;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -169,7 +180,7 @@ int _companyEstimateSize(
     }
   }
   {
-    final value = object.mobilePhone;
+    final value = object.street;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -189,7 +200,7 @@ void _companySerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.street);
+  writer.writeString(offsets[0], object.city);
   writer.writeString(offsets[1], object.createdByName);
   writer.writeString(offsets[2], object.dateCreated);
   writer.writeString(offsets[3], object.dateModified);
@@ -198,11 +209,12 @@ void _companySerialize(
   writer.writeLong(offsets[6], object.hashCode);
   writer.writeString(offsets[7], object.id);
   writer.writeString(offsets[8], object.logo);
-  writer.writeString(offsets[9], object.modifiedByName);
-  writer.writeString(offsets[10], object.name);
-  writer.writeString(offsets[11], object.mobilePhone);
-  writer.writeLong(offsets[12], object.version);
-  writer.writeString(offsets[13], object.website);
+  writer.writeString(offsets[9], object.mobilePhone);
+  writer.writeString(offsets[10], object.modifiedByName);
+  writer.writeString(offsets[11], object.name);
+  writer.writeString(offsets[12], object.street);
+  writer.writeLong(offsets[13], object.version);
+  writer.writeString(offsets[14], object.website);
 }
 
 Company _companyDeserialize(
@@ -212,7 +224,7 @@ Company _companyDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Company(
-    street: reader.readStringOrNull(offsets[0]),
+    city: reader.readStringOrNull(offsets[0]),
     createdByName: reader.readStringOrNull(offsets[1]),
     dateCreated: reader.readStringOrNull(offsets[2]),
     dateModified: reader.readStringOrNull(offsets[3]),
@@ -220,11 +232,12 @@ Company _companyDeserialize(
     email: reader.readStringOrNull(offsets[5]),
     id: reader.readStringOrNull(offsets[7]),
     logo: reader.readStringOrNull(offsets[8]),
-    modifiedByName: reader.readStringOrNull(offsets[9]),
-    name: reader.readStringOrNull(offsets[10]),
-    mobilePhone: reader.readStringOrNull(offsets[11]),
-    version: reader.readLongOrNull(offsets[12]),
-    website: reader.readStringOrNull(offsets[13]),
+    mobilePhone: reader.readStringOrNull(offsets[9]),
+    modifiedByName: reader.readStringOrNull(offsets[10]),
+    name: reader.readStringOrNull(offsets[11]),
+    street: reader.readStringOrNull(offsets[12]),
+    version: reader.readLongOrNull(offsets[13]),
+    website: reader.readStringOrNull(offsets[14]),
   );
   object.isarId = id;
   return object;
@@ -262,8 +275,10 @@ P _companyDeserializeProp<P>(
     case 11:
       return (reader.readStringOrNull(offset)) as P;
     case 12:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 13:
+      return (reader.readLongOrNull(offset)) as P;
+    case 14:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -360,36 +375,36 @@ extension CompanyQueryWhere on QueryBuilder<Company, Company, QWhereClause> {
 
 extension CompanyQueryFilter
     on QueryBuilder<Company, Company, QFilterCondition> {
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressIsNull() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'address',
+        property: r'city',
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressIsNotNull() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'address',
+        property: r'city',
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressEqualTo(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityEqualTo(
     String? value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressGreaterThan(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -397,14 +412,14 @@ extension CompanyQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         include: include,
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressLessThan(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -412,14 +427,14 @@ extension CompanyQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.lessThan(
         include: include,
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressBetween(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -428,7 +443,7 @@ extension CompanyQueryFilter
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
-        property: r'address',
+        property: r'city',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -438,69 +453,69 @@ extension CompanyQueryFilter
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressStartsWith(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressEndsWith(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityEndsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressContains(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityContains(
       String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
-        property: r'address',
+        property: r'city',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressMatches(
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityMatches(
       String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
-        property: r'address',
+        property: r'city',
         wildcard: pattern,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressIsEmpty() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'address',
+        property: r'city',
         value: '',
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> addressIsNotEmpty() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> cityIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'address',
+        property: r'city',
         value: '',
       ));
     });
@@ -1640,6 +1655,153 @@ extension CompanyQueryFilter
     });
   }
 
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'mobilePhone',
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'mobilePhone',
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'mobilePhone',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'mobilePhone',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'mobilePhone',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'mobilePhone',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'mobilePhone',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'mobilePhone',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'mobilePhone',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'mobilePhone',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition> mobilePhoneIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'mobilePhone',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterFilterCondition>
+      mobilePhoneIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'mobilePhone',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<Company, Company, QAfterFilterCondition> modifiedByNameIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -1937,36 +2099,36 @@ extension CompanyQueryFilter
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberIsNull() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'phoneNumber',
+        property: r'street',
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberIsNotNull() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'phoneNumber',
+        property: r'street',
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberEqualTo(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetEqualTo(
     String? value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberGreaterThan(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1974,14 +2136,14 @@ extension CompanyQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         include: include,
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberLessThan(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1989,14 +2151,14 @@ extension CompanyQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.lessThan(
         include: include,
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberBetween(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -2005,7 +2167,7 @@ extension CompanyQueryFilter
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
-        property: r'phoneNumber',
+        property: r'street',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -2015,70 +2177,69 @@ extension CompanyQueryFilter
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberStartsWith(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberEndsWith(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetEndsWith(
     String value, {
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberContains(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetContains(
       String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
-        property: r'phoneNumber',
+        property: r'street',
         value: value,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberMatches(
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetMatches(
       String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
-        property: r'phoneNumber',
+        property: r'street',
         wildcard: pattern,
         caseSensitive: caseSensitive,
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition> phoneNumberIsEmpty() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'phoneNumber',
+        property: r'street',
         value: '',
       ));
     });
   }
 
-  QueryBuilder<Company, Company, QAfterFilterCondition>
-      phoneNumberIsNotEmpty() {
+  QueryBuilder<Company, Company, QAfterFilterCondition> streetIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'phoneNumber',
+        property: r'street',
         value: '',
       ));
     });
@@ -2307,15 +2468,15 @@ extension CompanyQueryLinks
     on QueryBuilder<Company, Company, QFilterCondition> {}
 
 extension CompanyQuerySortBy on QueryBuilder<Company, Company, QSortBy> {
-  QueryBuilder<Company, Company, QAfterSortBy> sortByAddress() {
+  QueryBuilder<Company, Company, QAfterSortBy> sortByCity() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.asc);
+      return query.addSortBy(r'city', Sort.asc);
     });
   }
 
-  QueryBuilder<Company, Company, QAfterSortBy> sortByAddressDesc() {
+  QueryBuilder<Company, Company, QAfterSortBy> sortByCityDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.desc);
+      return query.addSortBy(r'city', Sort.desc);
     });
   }
 
@@ -2415,6 +2576,18 @@ extension CompanyQuerySortBy on QueryBuilder<Company, Company, QSortBy> {
     });
   }
 
+  QueryBuilder<Company, Company, QAfterSortBy> sortByMobilePhone() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobilePhone', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterSortBy> sortByMobilePhoneDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobilePhone', Sort.desc);
+    });
+  }
+
   QueryBuilder<Company, Company, QAfterSortBy> sortByModifiedByName() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'modifiedByName', Sort.asc);
@@ -2439,15 +2612,15 @@ extension CompanyQuerySortBy on QueryBuilder<Company, Company, QSortBy> {
     });
   }
 
-  QueryBuilder<Company, Company, QAfterSortBy> sortByPhoneNumber() {
+  QueryBuilder<Company, Company, QAfterSortBy> sortByStreet() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.asc);
+      return query.addSortBy(r'street', Sort.asc);
     });
   }
 
-  QueryBuilder<Company, Company, QAfterSortBy> sortByPhoneNumberDesc() {
+  QueryBuilder<Company, Company, QAfterSortBy> sortByStreetDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.desc);
+      return query.addSortBy(r'street', Sort.desc);
     });
   }
 
@@ -2478,15 +2651,15 @@ extension CompanyQuerySortBy on QueryBuilder<Company, Company, QSortBy> {
 
 extension CompanyQuerySortThenBy
     on QueryBuilder<Company, Company, QSortThenBy> {
-  QueryBuilder<Company, Company, QAfterSortBy> thenByAddress() {
+  QueryBuilder<Company, Company, QAfterSortBy> thenByCity() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.asc);
+      return query.addSortBy(r'city', Sort.asc);
     });
   }
 
-  QueryBuilder<Company, Company, QAfterSortBy> thenByAddressDesc() {
+  QueryBuilder<Company, Company, QAfterSortBy> thenByCityDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.desc);
+      return query.addSortBy(r'city', Sort.desc);
     });
   }
 
@@ -2598,6 +2771,18 @@ extension CompanyQuerySortThenBy
     });
   }
 
+  QueryBuilder<Company, Company, QAfterSortBy> thenByMobilePhone() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobilePhone', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Company, Company, QAfterSortBy> thenByMobilePhoneDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobilePhone', Sort.desc);
+    });
+  }
+
   QueryBuilder<Company, Company, QAfterSortBy> thenByModifiedByName() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'modifiedByName', Sort.asc);
@@ -2622,15 +2807,15 @@ extension CompanyQuerySortThenBy
     });
   }
 
-  QueryBuilder<Company, Company, QAfterSortBy> thenByPhoneNumber() {
+  QueryBuilder<Company, Company, QAfterSortBy> thenByStreet() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.asc);
+      return query.addSortBy(r'street', Sort.asc);
     });
   }
 
-  QueryBuilder<Company, Company, QAfterSortBy> thenByPhoneNumberDesc() {
+  QueryBuilder<Company, Company, QAfterSortBy> thenByStreetDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'phoneNumber', Sort.desc);
+      return query.addSortBy(r'street', Sort.desc);
     });
   }
 
@@ -2661,10 +2846,10 @@ extension CompanyQuerySortThenBy
 
 extension CompanyQueryWhereDistinct
     on QueryBuilder<Company, Company, QDistinct> {
-  QueryBuilder<Company, Company, QDistinct> distinctByAddress(
+  QueryBuilder<Company, Company, QDistinct> distinctByCity(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'address', caseSensitive: caseSensitive);
+      return query.addDistinctBy(r'city', caseSensitive: caseSensitive);
     });
   }
 
@@ -2724,6 +2909,13 @@ extension CompanyQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Company, Company, QDistinct> distinctByMobilePhone(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'mobilePhone', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Company, Company, QDistinct> distinctByModifiedByName(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -2739,10 +2931,10 @@ extension CompanyQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Company, Company, QDistinct> distinctByPhoneNumber(
+  QueryBuilder<Company, Company, QDistinct> distinctByStreet(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'phoneNumber', caseSensitive: caseSensitive);
+      return query.addDistinctBy(r'street', caseSensitive: caseSensitive);
     });
   }
 
@@ -2768,9 +2960,9 @@ extension CompanyQueryProperty
     });
   }
 
-  QueryBuilder<Company, String?, QQueryOperations> addressProperty() {
+  QueryBuilder<Company, String?, QQueryOperations> cityProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'address');
+      return query.addPropertyName(r'city');
     });
   }
 
@@ -2822,6 +3014,12 @@ extension CompanyQueryProperty
     });
   }
 
+  QueryBuilder<Company, String?, QQueryOperations> mobilePhoneProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'mobilePhone');
+    });
+  }
+
   QueryBuilder<Company, String?, QQueryOperations> modifiedByNameProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'modifiedByName');
@@ -2834,9 +3032,9 @@ extension CompanyQueryProperty
     });
   }
 
-  QueryBuilder<Company, String?, QQueryOperations> phoneNumberProperty() {
+  QueryBuilder<Company, String?, QQueryOperations> streetProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'phoneNumber');
+      return query.addPropertyName(r'street');
     });
   }
 

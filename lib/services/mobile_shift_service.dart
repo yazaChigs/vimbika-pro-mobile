@@ -362,7 +362,9 @@ class MobilePosShiftService {
         amount: -originalActivity.amount, // Negative amount to reverse the original activity
         currency: originalActivity.currency,
         amountType: originalActivity.amountType, // Keep the same amountType ('SALE')
-        notes: 'Reversal of Sale: ${reversedSale.posReference ?? reversedSale.id} - ${originalActivity.notes ?? ''}',
+        notes: (reversedSale.notes != null && reversedSale.notes!.isNotEmpty)
+            ? 'Reversal of Sale: ${reversedSale.posReference ?? reversedSale.id} - ${reversedSale.notes}'
+            : 'Reversal of Sale: ${reversedSale.posReference ?? reversedSale.id} - ${originalActivity.notes ?? ''}',
         timeCreated: DateFormat(AppConstants.APP_DATE_TIME_FMT).format(DateTime.now()),
         shiftReference: currentShift.shiftReference,
         isCash: originalActivity.isCash, // Keep the same cash status
