@@ -1462,12 +1462,12 @@ class PrinterService {
   /// and any necessary ESC/POS commands for advanced formatting (for Bluetooth printers).
   ///
   /// Throws an [Exception] if the printer is not connected.
-  Future<void> printReceipt(String receiptContent) async {
+  Future<void> printReceipt(String receiptContent, {bool openCashDrawer = true}) async {
     if (!_isConnected) {
       throw Exception('Printer not connected.');
     }
 
-    if (_openCashDrawer) {
+    if (openCashDrawer && _openCashDrawer) {
       await openDrawer();
     }
 

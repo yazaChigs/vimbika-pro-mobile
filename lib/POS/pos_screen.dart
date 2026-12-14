@@ -642,12 +642,6 @@ class POSScreen extends StatelessWidget {
           const Divider(height: 8), // Reduced height
           _buildPaymentSummarySection(context, controller, groupedPayments, isDialog: isDialog), // Call the new section builder
           const SizedBox(height: 8), // Reduced height
-          if (controller.cart.isNotEmpty && controller.balanceDueConverted > 0.01)
-            Padding(
-              padding: const EdgeInsets.only(top: 4), // Reduced padding
-              child: Text('Balance Due: ${controller.selectedCurrency?.symbol ?? ""}${controller.balanceDueConverted.toStringAsFixed(2)}',
-                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 15)),
-            ),
         ],
       ),
     );
@@ -655,7 +649,8 @@ class POSScreen extends StatelessWidget {
 
   Widget _buildPaymentSummarySection(BuildContext context, POSScreenController controller, Map<String, double> groupedPayments, {bool isDialog = false}) {
     final double taxAmountConverted = controller.taxTotalBase * (controller.selectedCurrency?.rate ?? 1.0);
-    final double subtotalConverted = controller.subTotalBase - controller.taxTotalBase * (controller.selectedCurrency?.rate ?? 1.0);
+    final double subtotalConverted = (controller.subTotalBase - controller.taxTotalBase) * (controller.selectedCurrency?.rate ?? 1.0);
+    final double discountConverted = controller.cart.fold<double>(0, (sum, item) => sum + item.discountAmount) * (controller.selectedCurrency?.rate ?? 1.0);
 
     return Column(
       children: [
@@ -666,6 +661,17 @@ class POSScreen extends StatelessWidget {
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('Tax Total:', style: TextStyle(fontSize: 14)),
           Text('${controller.selectedCurrency?.symbol ?? ''}${taxAmountConverted.toStringAsFixed(2)}', style: const TextStyle(fontSize: 14))
+        ]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Total Discounts:', style: TextStyle(fontSize: 14)),
+          Text('${controller.selectedCurrency?.symbol ?? ''}${discountConverted.toStringAsFixed(2)}', style: const TextStyle(fontSize: 14))
+        ]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Invoice Discount:', style: TextStyle(fontSize: 14)),
+          TextButton(
+            onPressed: controller.cart.isEmpty ? null : () => _showInvoiceDiscountDialog(context, controller),
+            child: const Text('Add discount'),
+          ),
         ]),
         const SizedBox(height: 2),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -716,13 +722,13 @@ class POSScreen extends StatelessWidget {
                 return ListTile(
                   dense: true,
                   visualDensity: VisualDensity.compact, // Make ListTile more compact
-                  title: Text((payment.paymentType.value?.name) ?? 'Unknown', style: const TextStyle(fontSize: 14)),
+                  title: Text(payment.isPointsPayment ? 'Points' : ((payment.paymentType.value?.name) ?? 'Unknown'), style: const TextStyle(fontSize: 14)),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${controller.selectedCurrency?.symbol ?? ''}${( payment.amount).toStringAsFixed(2)}', style: const TextStyle(fontSize: 14)),
                       const SizedBox(width: 4), // Reduced width
-                      InkWell(
+                      if (!payment.isPointsPayment) InkWell(
                         onTap: () {
                           final editController = TextEditingController(text: (payment.amountTendered ?? payment.amount).toStringAsFixed(2));
                           showDialog(
@@ -853,20 +859,33 @@ class POSScreen extends StatelessWidget {
               ),
               if (controller.selectedCustomer != null && controller.cart.isNotEmpty) ...[
                 const SizedBox(height: 4), // Reduced height
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      controller.payFromAccount(context);
-                    },
-                    icon: const Icon(Icons.account_balance_wallet, size: 18),
-                    label: const Text('Pay via ACC', style: TextStyle(fontSize: 14)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blueGrey,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 8), // Reduced padding
+                Row(
+                  children: [
+                    if (controller.selectedCustomer!.points > 0) ...[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => controller.payWithPoints(context),
+                          icon: const Icon(Icons.stars, size: 18),
+                          label: const Text('Pay with Points'),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          controller.payFromAccount(context);
+                        },
+                        icon: const Icon(Icons.account_balance_wallet, size: 18),
+                        label: const Text('Pay via ACC', style: TextStyle(fontSize: 14)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueGrey,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 8), // Reduced padding
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ],
@@ -1140,6 +1159,53 @@ class POSScreen extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _showInvoiceDiscountDialog(BuildContext context, POSScreenController controller) {
+    var isPercentage = false;
+    var input = '';
+    String? error;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Add Invoice Discount'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Applied to current items in addition to existing discounts.'),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Text('Amount'),
+              Switch(value: isPercentage, onChanged: (value) => setDialogState(() {
+                isPercentage = value;
+                error = null;
+              })),
+              const Text('Percentage'),
+            ]),
+            TextField(
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: isPercentage ? 'Percentage' : 'Amount (${controller.selectedCurrency?.symbol ?? ''})',
+                suffixText: isPercentage ? '%' : null,
+                errorText: error,
+              ),
+              onChanged: (value) => input = value,
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            ElevatedButton(onPressed: () {
+              final value = double.tryParse(input);
+              if (value == null || !controller.addInvoiceDiscount(value, isPercentage: isPercentage)) {
+                setDialogState(() => error = 'Enter a valid discount up to the order total.');
+                return;
+              }
+              Navigator.pop(dialogContext);
+            }, child: const Text('Apply')),
+          ],
+        ),
       ),
     );
   }

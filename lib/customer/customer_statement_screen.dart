@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../app_constants/app_constants.dart';
 import '../services/customer_service.dart';
+import '../services/printer_service.dart';
 import '../services/sale_service.dart';
 
 class StatementEntry {
@@ -28,6 +29,36 @@ class StatementEntry {
     required this.reference,
     this.balance = 0.0,
   });
+}
+
+String formatCustomerStatement({
+  required Customer customer,
+  required List<StatementEntry> entries,
+  required String currency,
+  required String currencySymbol,
+}) {
+  final lines = <String>[
+    'ACCOUNT STATEMENT',
+    'Customer: ${customer.name}',
+    if (customer.accountNumber?.isNotEmpty == true) 'Account: ${customer.accountNumber}',
+    'Currency: $currency',
+    '--------------------------------',
+  ];
+  if (entries.isEmpty) {
+    lines.add('No transaction history found.');
+  }
+  for (final entry in entries) {
+    lines.addAll([
+      DateFormat('MMM dd, yyyy HH:mm').format(entry.date),
+      entry.description,
+      'Ref: ${entry.reference}',
+      'Debit: ${entry.debit > 0 ? '$currencySymbol${entry.debit.toStringAsFixed(2)}' : '-'}',
+      'Credit: ${entry.credit > 0 ? '$currencySymbol${entry.credit.toStringAsFixed(2)}' : '-'}',
+      'Balance: $currencySymbol${entry.balance.toStringAsFixed(2)}',
+      '--------------------------------',
+    ]);
+  }
+  return lines.join('\n');
 }
 
 class CustomerStatementScreen extends StatefulWidget {
@@ -49,6 +80,7 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen> {
   DateTime? _endDate;
   List<Currency> _currencies = [];
   Currency? _selectedCurrency;
+  bool _isPrinting = false;
 
   @override
   void initState() {
@@ -264,6 +296,44 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen> {
 
   double get _balanceDue => _totalBilled - _totalPaid;
 
+  Future<void> _printStatement() async {
+    final content = formatCustomerStatement(
+      customer: widget.customer,
+      entries: _ledger,
+      currency: _selectedCurrency?.name ?? _baseCurrencySymbol,
+      currencySymbol: _baseCurrencySymbol,
+    );
+    setState(() => _isPrinting = true);
+    try {
+      final printer = PrinterService();
+      await printer.init();
+      if (!printer.isConnected) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No printer connected. Please check printer settings.'),
+            backgroundColor: Colors.orange,
+          ));
+        }
+        return;
+      }
+      await printer.printReceipt(content, openCashDrawer: false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Printing statement...')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Failed to print: $e'),
+          backgroundColor: Colors.red,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isPrinting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -273,6 +343,13 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen> {
         backgroundColor: AppTheme.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppTheme.nearlyBlack),
+        actions: [
+          IconButton(
+            tooltip: 'Print statement',
+            icon: const Icon(Icons.print_outlined),
+            onPressed: _isLoading || _isPrinting ? null : _printStatement,
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

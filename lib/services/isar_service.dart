@@ -113,6 +113,10 @@ class IsarService {
     }
     if (payment.bank.value != null) isar.banks.putSync(payment.bank.value!);
     payment.isarId = isar.paymentReceiveds.putSync(payment);
+    if (payment.paymentType.isAttached) payment.paymentType.saveSync();
+    if (payment.payer.isAttached) payment.payer.saveSync();
+    if (payment.currency.isAttached) payment.currency.saveSync();
+    if (payment.branch.isAttached) payment.branch.saveSync();
     if (payment.bank.isAttached) {
       payment.bank.saveSync();
     }
@@ -156,6 +160,11 @@ class IsarService {
 
       // 5. Now, put the Sale itself
       sale.isarId = isar.sales.putSync(sale);
+      if (sale.customer.isAttached) sale.customer.saveSync();
+      if (sale.company.isAttached) sale.company.saveSync();
+      if (sale.branch.isAttached) sale.branch.saveSync();
+      if (sale.currency.isAttached) sale.currency.saveSync();
+      if (sale.baseCurrency.isAttached) sale.baseCurrency.saveSync();
       if (sale.items.isAttached) {
         sale.items.saveSync();
       }

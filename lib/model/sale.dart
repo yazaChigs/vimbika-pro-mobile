@@ -263,6 +263,12 @@ class Sale {
     }
     json['customer'] = customer.value?.toJson();
     json['paymentTypes'] = allPaymentTypes.map((p) => p.toJson()).toList();
+    final pointsUsed = allPaymentTypes.where((p) => p.isPointsPayment)
+        .fold<double>(0, (sum, p) => sum + p.amount);
+    if (pointsUsed > 0) {
+      json['accountPayType'] = 'points';
+      json['pointsUsed'] = pointsUsed;
+    }
 
     return json;
   }

@@ -32,6 +32,9 @@ class PaymentReceived {
   bool isSynced;
   double amountAddedToAccount; // In-memory only for POS overpayment handling
 
+  @ignore
+  bool get isPointsPayment => accountType == 'POINTS';
+
   PaymentReceived({
     this.id,
     PaymentType? paymentType,
@@ -131,6 +134,8 @@ class PaymentReceived {
       'bank': bank.value?.toJson(),
       'accountType': accountType,
       'posReference': posReference,
+      if (isPointsPayment) 'isFromPoints': true,
+      if (isPointsPayment) 'pointsUsed': amount,
     };
   }
 

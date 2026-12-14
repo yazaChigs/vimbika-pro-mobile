@@ -119,7 +119,12 @@ class SaleSyncService {
           }
 
           // Update sale with server ID and mark as synced
-          sale.id = syncedSaleData['id'];
+          final item = syncedSaleData['item'];
+          if (item is! Map || item['id'] == null) {
+            debugPrint('Failed to sync sale ${sale.isarId}: missing saved sale in response');
+            continue;
+          }
+          sale.id = item['id'].toString();
           sale.isSynced = true;
 
           // This will open a new, short-lived transaction
@@ -167,7 +172,12 @@ class SaleSyncService {
           continue;
         }
         
-        sale.id = syncedSaleData['id'];
+        final item = syncedSaleData['item'];
+        if (item is! Map || item['id'] == null) {
+          syncedSales.add(sale);
+          continue;
+        }
+        sale.id = item['id'].toString();
         sale.isSynced = true;
         
         await _isarService.updateSale(sale);

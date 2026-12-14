@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vimbika_pro/POS/invoice_discount.dart';
 import 'package:vimbika_pro/app_constants/app_constants.dart';
 import 'package:vimbika_pro/model/branch_stock.dart';
 import 'package:vimbika_pro/model/inventory_item.dart';
@@ -342,6 +343,9 @@ class POSScreenController extends ChangeNotifier {
   }
 
   set selectedCustomer(Customer? customer) {
+    if (_selectedCustomer?.id != customer?.id) {
+      _payments.removeWhere((payment) => payment.isPointsPayment);
+    }
     _selectedCustomer = customer;
     if (customer != null) {
       customer.loadAll();
@@ -752,6 +756,18 @@ class POSScreenController extends ChangeNotifier {
   double get amountPaidConverted => _payments.fold(0, (sum, item) => sum + item.amount);
   double get totalAmountTendered => _payments.fold(0, (sum, item) => sum + (item.amountTendered ?? item.amount));
 
+  bool addInvoiceDiscount(double value, {required bool isPercentage}) {
+    if (!applyInvoiceDiscount(_cart, value, isPercentage: isPercentage,
+        currencyRate: _selectedCurrency?.rate ?? 1.0)) {
+      return false;
+    }
+    _adjustPayments();
+    _amountTenderedController.clear();
+    _saveDraftState();
+    notifyListeners();
+    return true;
+  }
+
   double get changeConverted {
     final overpayment = totalAmountTendered - amountPaidConverted;
     if (overpayment <= 0) return 0.0;
@@ -827,7 +843,7 @@ class POSScreenController extends ChangeNotifier {
       _payments.add(updatedPayment);
 
       if (_selectedCustomer != null && _selectedCustomer!.id != null) {
-        if (updatedPayment.paymentType.value?.isCredit == true) {
+        if (!updatedPayment.isPointsPayment && updatedPayment.paymentType.value?.isCredit == true) {
           _pendingCustomerBalanceUpdates.add(PendingCustomerBalanceUpdate(
             customerId: _selectedCustomer!.id!,
             currency: _selectedCurrency!,
@@ -1123,7 +1139,53 @@ class POSScreenController extends ChangeNotifier {
     return cca?.balance ?? 0.0;
   }
 
+  void payWithPoints(BuildContext context) {
+    final customer = _selectedCustomer;
+    final amount = balanceDueConverted;
+    final accountType = _paymentTypes.firstWhereOrNull((pt) =>
+        pt.name == 'ACC-${_selectedCurrency?.name}' &&
+        (pt.currency.value == null || pt.currency.value?.id == _selectedCurrency?.id));
+    final bank = accountType?.allBanks.firstWhereOrNull((b) =>
+        (b.bankName ?? '').toLowerCase().startsWith('accounts payable-'));
+    String? error;
+    if (customer?.id == null || _selectedCurrency == null || _selectedBranch == null) {
+      error = 'Select a customer, branch and currency first.';
+    } else if (amount <= 0 || !amount.isFinite || customer!.points < amount) {
+      error = 'Customer has insufficient points for the balance due.';
+    } else if (_payments.any((p) => p.isPointsPayment || p.paymentType.value?.isCredit == true)) {
+      error = 'Points cannot be combined with an account payment.';
+    } else if (accountType == null || bank == null) {
+      error = 'Configure an account payment method and Accounts Payable bank for this currency.';
+    }
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      return;
+    }
+    _payments.add(PaymentReceived(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      amount: amount,
+      amountTendered: amount,
+      accountType: 'POINTS',
+      paymentType: accountType,
+      payer: customer,
+      currency: _selectedCurrency,
+      branch: _selectedBranch,
+      bank: bank,
+      paymentDescription: 'SALE',
+      paymentDate: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+      dateTime: DateFormat(AppConstants.APP_DATE_TIME_FMT).format(DateTime.now()),
+      isMobile: true,
+    ));
+    _recalculateAppliedAmounts();
+    _amountTenderedController.text = totalAmountTendered.toStringAsFixed(2);
+    notifyListeners();
+  }
+
   Future<void> payFromAccount(BuildContext context) async {
+    if (_payments.any((p) => p.isPointsPayment)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Remove the points payment before paying from account.')));
+      return;
+    }
     if (grandTotalConverted <= 0) return;
     if (_selectedCustomer == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1234,7 +1296,7 @@ class POSScreenController extends ChangeNotifier {
       }
 
       final bool matchesCurrency = pt.currency.value == null || pt.currency.value?.id == _selectedCurrency?.id;
-      final bool allowsCreditWithoutCustomer = !pt.isCredit || _selectedCustomer != null;
+      final bool allowsCreditWithoutCustomer = !pt.isCredit || (_selectedCustomer != null && !_payments.any((p) => p.isPointsPayment));
 
       // If cart is empty, only show non-credit payment types
       if (_cart.isEmpty) {
@@ -1244,8 +1306,10 @@ class POSScreenController extends ChangeNotifier {
       return matchesCurrency && allowsCreditWithoutCustomer;
     }).toList();
 
-    bool dialogResult = await showDialog(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<bool>(
       context: context,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Add Payment'),
@@ -1313,7 +1377,11 @@ class POSScreenController extends ChangeNotifier {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => {Navigator.pop(dialogContext, false), customerSelectFocus = false}, child: const Text('Cancel')),
+            TextButton(onPressed: () {
+              FocusScope.of(dialogContext).unfocus();
+              Navigator.pop(dialogContext, false);
+              customerSelectFocus = false;
+            }, child: const Text('Cancel')),
             ElevatedButton(
               onPressed: isProcessingDeposit ? null : () async {
                 if (selectedPaymentType == null) {
@@ -1347,9 +1415,10 @@ class POSScreenController extends ChangeNotifier {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Deposit added successfully'), backgroundColor: Colors.green),
                     );
+                    FocusScope.of(dialogContext).unfocus();
                     Navigator.pop(dialogContext, true);
                     final bool? shouldPrint = await showDialog<bool>(
-                      context: context,
+                      context: navigator.context,
                       builder: (context) => AlertDialog(
                         title: const Text('Print Receipt?'),
                         content: const Text('Do you want to print a receipt for this deposit?'),
@@ -1368,6 +1437,7 @@ class POSScreenController extends ChangeNotifier {
                     if (shouldPrint == true) {
                       await _printerService.printPaymentReceipt(payment);
                     }
+                    return;
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Failed to add deposit'), backgroundColor: Colors.red),
@@ -1462,6 +1532,7 @@ class POSScreenController extends ChangeNotifier {
 
                 // Removed notifyListeners() from here
                 if (!context.mounted) return;
+                FocusScope.of(dialogContext).unfocus();
                 Navigator.pop(dialogContext, true);
               },
               child: isProcessingDeposit ? const CircularProgressIndicator() : const Text('Add'),
@@ -1469,12 +1540,12 @@ class POSScreenController extends ChangeNotifier {
           ],
         ),
       ),
-    ) ?? false;
-    // Explicitly unfocus any active field after the dialog closes
-    FocusScope.of(context).unfocus();
-
-    amountController.dispose();
-    accountCreditController.dispose();
+    );
+    final bool dialogResult = await navigator.push(route) ?? false;
+    route.completed.then((_) {
+      amountController.dispose();
+      accountCreditController.dispose();
+    });
 
     if (dialogResult) {
       _recalculateAppliedAmounts(); // Explicitly recalculate all payment amounts
@@ -1490,6 +1561,7 @@ class POSScreenController extends ChangeNotifier {
   void updatePaymentAmount(int index, double newAmount) {
     if (index >= 0 && index < _payments.length) {
       final oldPayment = _payments[index];
+      if (oldPayment.isPointsPayment) return;
 
       // When a payment is edited, we assume the new value is the tendered amount.
       // We update the tendered amount and then recalculate all applied amounts.
@@ -1558,6 +1630,17 @@ class POSScreenController extends ChangeNotifier {
     try {
       if (_cart.isEmpty && _pendingAccountCredits.isEmpty) return;
 
+      final pointsUsed = _payments.where((p) => p.isPointsPayment)
+          .fold<double>(0, (sum, p) => sum + p.amount);
+      if (pointsUsed > 0 && (_selectedCustomer?.id == null ||
+          pointsUsed > _selectedCustomer!.points ||
+          _payments.any((p) => !p.isPointsPayment && p.paymentType.value?.isCredit == true))) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid points payment or insufficient points.'), backgroundColor: Colors.red));
+        }
+        return;
+      }
+
       if (amountPaidConverted < grandTotalConverted && _cart.isNotEmpty) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1569,9 +1652,9 @@ class POSScreenController extends ChangeNotifier {
         return;
       }
 
-      if (!_enableLoyalCustomers && _payments.any((p) => p.paymentType.value?.isCredit == true)) {
+      if (!_enableLoyalCustomers && _payments.any((p) => !p.isPointsPayment && p.paymentType.value?.isCredit == true)) {
         final totalCredit = _payments
-            .where((p) => p.paymentType.value?.isCredit == true)
+            .where((p) => !p.isPointsPayment && p.paymentType.value?.isCredit == true)
             .fold(0.0, (sum, p) => sum + p.amount);
         final customerBalance = getCustomerCurrencyBalance(_selectedCustomer, _selectedCurrency);
         if (totalCredit > customerBalance) {
@@ -1594,6 +1677,15 @@ class POSScreenController extends ChangeNotifier {
       }
 
       final List<Customer> customersToUpdate = [];
+      Customer? pointsCustomer;
+      if (pointsUsed > 0) {
+        final updated = _selectedCustomer!.copyWith(points: _selectedCustomer!.points - pointsUsed);
+        pointsCustomer = updated;
+        customersToUpdate.add(updated);
+        for (final payment in _payments) {
+          if (payment.payer.value?.id == updated.id) payment.payer.value = updated;
+        }
+      }
       if (_pendingCustomerBalanceUpdates.isNotEmpty) {
         for (var update in _pendingCustomerBalanceUpdates) {
           final int customerIndex = _customers.indexWhere((c) => 
@@ -1679,7 +1771,7 @@ class POSScreenController extends ChangeNotifier {
           change: change,
           totalDiscount: totalDiscount,
       );
-      newSale.customer.value = _selectedCustomer;
+      newSale.customer.value = pointsCustomer ?? _selectedCustomer;
       newSale.company.value = _selectedBranch!.company.value;
       newSale.branch.value = Branch(id: _selectedBranch!.id, name: _selectedBranch!.name);
       newSale.items.addAll(convertedCart);
@@ -1688,6 +1780,12 @@ class POSScreenController extends ChangeNotifier {
       newSale.baseCurrency.value = _selectedCurrency;
 
       await _saleService.completeSaleTransaction(newSale,_payments ,convertedCart,customersToUpdate);
+      if (pointsCustomer != null) {
+        final index = _customers.indexWhere((c) => c.id == pointsCustomer!.id);
+        if (index != -1) _customers[index] = pointsCustomer;
+        _selectedCustomer = pointsCustomer;
+        await _customerService.saveCustomersLocally([pointsCustomer]);
+      }
 
       // Immediately record and save shift transaction to guarantee shift persistence
       final MobilePosShift currentShiftToSave = (await _getCurrentShift()) ?? currentShift;
@@ -1695,6 +1793,7 @@ class POSScreenController extends ChangeNotifier {
       final List<MobileShiftCurrencyAmount> newActivitiesToExport = [];
 
       for (var payment in _payments) {
+        final paymentName = payment.isPointsPayment ? 'Points' : (payment.paymentType.value?.name ?? 'Payment');
         final MobileShiftCurrencyAmount paymentShiftAmount = MobileShiftCurrencyAmount(
           id: null,
           dateCreated: null,
@@ -1703,14 +1802,14 @@ class POSScreenController extends ChangeNotifier {
           currency: payment.currency.value ?? _selectedCurrency!,
           amount: payment.amount,
           notes: _cart.isEmpty
-              ? 'Account top up via ${(payment.paymentType.value?.name ?? 'Payment')}'
-              : 'Payment for sale ${newSale.posReference} via ${(payment.paymentType.value?.name ?? 'Payment')}',
+              ? 'Account top up via $paymentName'
+              : 'Payment for sale ${newSale.posReference} via $paymentName',
           amountType: _cart.isEmpty ? 'ACCOUNT_TOP_UP' : 'SALE',
           ref: 'SL_${DateTime.now().millisecondsSinceEpoch}${_payments.indexOf(payment)}',
           posReference: newSale.posReference,
           shiftReference: currentShiftToSave.shiftReference,
-          isCash: payment.paymentType.value?.isCash == true || ((payment.paymentType.value?.name ?? '').toLowerCase().startsWith('cash')),
-          paymentType: payment.paymentType.value?.name ?? 'Cash',
+          isCash: !payment.isPointsPayment && (payment.paymentType.value?.isCash == true || ((payment.paymentType.value?.name ?? '').toLowerCase().startsWith('cash'))),
+          paymentType: payment.isPointsPayment ? 'Points' : (payment.paymentType.value?.name ?? 'Cash'),
         );
         currentShiftToSave.shiftCurrencyAmounts!.add(paymentShiftAmount);
         newActivitiesToExport.add(paymentShiftAmount);
